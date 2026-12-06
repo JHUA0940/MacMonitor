@@ -1,6 +1,6 @@
 # App icon
 
-MacMonitor's Finder and application icon is a cyan activity trace on a deep blue rounded tile. Xcode builds the icon from [AppIcon.appiconset](../../MacMonitor/Resources/Assets.xcassets/AppIcon.appiconset). The built-in ImageGen tool generated the artwork, which was resized for the macOS asset catalog.
+MacMonitor's Finder and application icon is a cyan activity trace on a deep blue rounded tile. Xcode builds the icon from [AppIcon.appiconset](../MacMonitor/Resources/Assets.xcassets/AppIcon.appiconset). The built-in ImageGen tool generated the artwork, which was resized for the macOS asset catalog. The menu bar itself uses monochrome template artwork for the enabled modules.
 
 ## Generation prompt
 

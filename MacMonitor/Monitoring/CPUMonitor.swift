@@ -23,14 +23,14 @@ struct CPUTicks: Equatable {
     }
 }
 
-struct CPUMonitor: PeriodicMonitor {
+struct CPUMonitor {
     private var baseline: CPUTicks?
     private(set) var reading: CPUReading?
 
     mutating func start() { reset() }
     mutating func stop() { reset() }
 
-    mutating func reset() {
+    private mutating func reset() {
         baseline = nil
         reading = nil
     }

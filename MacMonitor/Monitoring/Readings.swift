@@ -107,10 +107,3 @@ struct Snapshot: Equatable, Sendable {
     var histories: [Module: [HistoryPoint]] = [:]
     var time: Double = 0
 }
-
-protocol PeriodicMonitor {
-    mutating func start()
-    mutating func stop()
-    mutating func reset()
-    mutating func sample()
-}

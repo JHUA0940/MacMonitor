@@ -169,6 +169,8 @@ extension MemoryPressure {
 }
 
 struct ReadingFormat {
+    static let menuRateOverflow = 1_000_000_000_000.0
+
     let language: Language
 
     func percent(_ fraction: Double?, compact: Bool = true) -> String {
@@ -176,23 +178,41 @@ struct ReadingFormat {
         return fraction.formatted(.percent.precision(.fractionLength(compact ? 0 : 1)).locale(language.locale))
     }
 
-    func rate(_ value: Double?, compact: Bool = false) -> String {
-        let (number, unit) = rateComponents(value, compact: compact)
-        guard !unit.isEmpty else { return number }
-        return compact ? number + unit : number + " " + unit
-    }
-
-    func rateComponents(_ value: Double?, compact: Bool) -> (number: String, unit: String) {
-        guard var value, value.isFinite, value >= 0 else { return ("—", "") }
-        let units = compact ? ["B", "K", "M", "G"] : ["B/s", "KB/s", "MB/s", "GB/s"]
+    func rate(_ value: Double?) -> String {
+        guard var value, value.isFinite, value >= 0 else { return "—" }
+        let units = ["B/s", "KB/s", "MB/s", "GB/s"]
         var unit = 0
         while value >= 999.5 && unit < units.count - 1 {
             value /= 1000
             unit += 1
         }
         let places = unit != 0 && value < 9.95 ? 1 : 0
-        let number = value.formatted(.number.grouping(.never).precision(.fractionLength(places)).locale(language.locale))
-        return (number, units[unit])
+        return rateNumber(value, places: places) + " " + units[unit]
+    }
+
+    func menuRateComponents(_ value: Double?, compact: Bool) -> (number: String, unit: String) {
+        guard let value, value.isFinite, value >= 0 else { return ("—", "") }
+        if value >= Self.menuRateOverflow {
+            return ("≥" + rateNumber(1, places: 0), compact ? "T" : "TB/s")
+        }
+
+        let units = compact ? ["K", "M", "G"] : ["KB/s", "MB/s", "GB/s"]
+        var scaled = value / 1_000
+        var unit = 0
+        while scaled >= 1_000 && unit < units.count - 1 {
+            scaled /= 1_000
+            unit += 1
+        }
+        let tenths = (scaled * 10).rounded() / 10
+        if tenths < 100 {
+            return (rateNumber(tenths, places: 1), units[unit])
+        }
+        // Show at most three digits until the actual reading reaches the next unit.
+        return (rateNumber(min(scaled, 999), places: 0), units[unit])
+    }
+
+    private func rateNumber(_ value: Double, places: Int) -> String {
+        value.formatted(.number.grouping(.never).precision(.fractionLength(places)).locale(language.locale))
     }
 
     func bytes(_ value: UInt64?) -> String {

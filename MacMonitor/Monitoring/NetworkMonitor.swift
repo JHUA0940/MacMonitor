@@ -81,7 +81,7 @@ struct RouteLink {
     }
 }
 
-struct NetworkMonitor: PeriodicMonitor {
+struct NetworkMonitor {
     private var buffer: [UInt8] = []
     private var baseline: NetworkBaseline?
     private var ethernetLinks: Set<LinkID> = []
@@ -92,7 +92,7 @@ struct NetworkMonitor: PeriodicMonitor {
     mutating func start() { reset() }
     mutating func stop() { reset() }
 
-    mutating func reset() {
+    private mutating func reset() {
         buffer.removeAll()
         baseline = nil
         ethernetLinks.removeAll()

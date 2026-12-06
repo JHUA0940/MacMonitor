@@ -2,12 +2,12 @@ import Dispatch
 import Foundation
 
 struct Schedule: Sendable {
-    struct Job: Equatable, Sendable {
+    private struct Job: Sendable {
         var interval: Int
         var deadline: Double
     }
 
-    private(set) var jobs: [Module: Job] = [:]
+    private var jobs: [Module: Job] = [:]
 
     mutating func configure(_ intervals: [Module: Int], at now: Double) {
         jobs = intervals.mapValues { Job(interval: $0, deadline: now) }.reduce(into: [:]) { result, entry in

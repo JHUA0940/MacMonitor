@@ -26,7 +26,7 @@ struct MemoryPages {
     }
 }
 
-struct MemoryMonitor: PeriodicMonitor {
+struct MemoryMonitor {
     private var source: DispatchSourceMemoryPressure?
     private var pressure: MemoryPressure?
     private(set) var reading: MemoryReading?
@@ -59,7 +59,7 @@ struct MemoryMonitor: PeriodicMonitor {
         reset()
     }
 
-    mutating func reset() {
+    private mutating func reset() {
         reading = nil
         pressure = nil
     }

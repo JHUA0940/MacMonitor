@@ -15,7 +15,7 @@ struct ThermalMonitor {
     mutating func stop() {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
-        reset()
+        reading = nil
     }
 
     mutating func sample() {
@@ -27,6 +27,4 @@ struct ThermalMonitor {
         @unknown default: nil
         }
     }
-
-    mutating func reset() { reading = nil }
 }

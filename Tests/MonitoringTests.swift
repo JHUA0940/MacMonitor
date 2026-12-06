@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Dispatch
 import Foundation
@@ -137,6 +138,90 @@ final class MonitoringTests: XCTestCase {
         XCTAssertEqual(fresh.intervals[.memory], 5)
         XCTAssertFalse(fresh.compact)
         XCTAssertEqual(fresh.language, .system)
+    }
+
+    @MainActor
+    func testStatusItemWidthFollowsSettingsInsteadOfReadings() throws {
+        let suite = "MacMonitor.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Module.allCases.map(\.rawValue), forKey: "modules")
+        defaults.set(["cpu", "memory", "network", "thermal"], forKey: "moduleOrder")
+        let preferences = Preferences(defaults: defaults)
+        let presentation = StatusPresentation()
+        _ = NSApplication.shared
+        let statusBar = NSStatusBar.system
+        let item = statusBar.statusItem(withLength: NSStatusItem.variableLength)
+        item.isVisible = false
+        defer { statusBar.removeStatusItem(item) }
+        let button = try XCTUnwrap(item.button)
+
+        func snapshot(upload: Double, download: Double, cpu: Double, memory: UInt64,
+                      thermal: ThermalReading) -> Snapshot {
+            Snapshot(network: NetworkReading(rate: NetworkRate(download: download, upload: upload),
+                                             connected: true, interfaces: []),
+                     cpu: CPUReading(user: cpu, system: 0, nice: 0, idle: 1 - cpu),
+                     memory: MemoryReading(total: 100, used: memory, wired: 0, compressed: 0, cached: 0,
+                                           purgeable: 0, active: 0, inactive: 0, swap: nil, pressure: nil),
+                     thermal: thermal)
+        }
+
+        let samples = [
+            Snapshot(),
+            snapshot(upload: 0, download: 999, cpu: 0.08, memory: 9, thermal: .fair),
+            snapshot(upload: 83_900, download: 18_900, cpu: 0.26, memory: 70, thermal: .nominal),
+            snapshot(upload: 999_999, download: 1_000_000, cpu: 0.23, memory: 99, thermal: .serious),
+            snapshot(upload: 99_900_000, download: 99_900_000_000, cpu: 1, memory: 100, thermal: .critical),
+            snapshot(upload: .greatestFiniteMagnitude, download: 0, cpu: 0, memory: 0, thermal: .serious)
+        ]
+        var modeWidths: [CGFloat] = []
+        for compact in [false, true] {
+            preferences.setCompact(compact)
+            presentation.update(item, preferences: preferences, snapshot: samples[0])
+            let initial = try XCTUnwrap(button.image)
+            modeWidths.append(initial.size.width)
+            var previous = initial
+            for sample in samples.dropFirst() {
+                presentation.update(item, preferences: preferences, snapshot: sample)
+                let image = try XCTUnwrap(button.image)
+                XCTAssertEqual(image.size.width, initial.size.width)
+                XCTAssertFalse(image === previous)
+                previous = image
+            }
+        }
+        XCTAssertLessThan(modeWidths[1], modeWidths[0])
+
+        preferences.setEnabled(.network, false)
+        presentation.update(item, preferences: preferences, snapshot: samples[0])
+        XCTAssertLessThan(try XCTUnwrap(button.image).size.width, modeWidths[1])
+    }
+
+    func testMenuRateUsesKilobytesAndPromotesUnitsAtActualThresholds() {
+        let format = ReadingFormat(language: .english)
+        let limit = ReadingFormat.menuRateOverflow
+        let samples: [(Double, String, String)] = [
+            (0, "0.0", "KB/s"),
+            (49, "0.0", "KB/s"),
+            (50, "0.1", "KB/s"),
+            (18_000, "18.0", "KB/s"),
+            (99_900, "99.9", "KB/s"),
+            (99_950, "100", "KB/s"),
+            (999_999, "999", "KB/s"),
+            (1_000_000, "1.0", "MB/s"),
+            (1_000_000_000, "1.0", "GB/s"),
+            (limit.nextDown, "999", "GB/s"),
+            (limit, "≥1", "TB/s")
+        ]
+        for (rate, number, unit) in samples {
+            let reading = format.menuRateComponents(rate, compact: false)
+            XCTAssertEqual(reading.number, number, "Rate \(rate)")
+            XCTAssertEqual(reading.unit, unit, "Rate \(rate)")
+        }
+        XCTAssertEqual(format.menuRateComponents(18_000, compact: true).unit, "K")
+        XCTAssertEqual(format.menuRateComponents(nil, compact: false).number, "—")
+        XCTAssertEqual(format.menuRateComponents(.infinity, compact: false).number, "—")
+        XCTAssertEqual(format.rate(49), "49 B/s")
+        XCTAssertEqual(format.rate(limit), "1000 GB/s")
     }
 
     func testLocalSystemReaders() {
