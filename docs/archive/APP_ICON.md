@@ -1,0 +1,7 @@
+# App icon
+
+MacMonitor's Finder and application icon is a cyan activity trace on a deep blue rounded tile. Xcode builds the icon from [AppIcon.appiconset](../../MacMonitor/Resources/Assets.xcassets/AppIcon.appiconset). The built-in ImageGen tool generated the artwork, which was resized for the macOS asset catalog.
+
+## Generation prompt
+
+> Use case: logo-brand. Create one final 1024 × 1024 macOS app icon for MacMonitor, a native utility for live CPU and network activity. Center an almost full-canvas deep ink-blue rounded-square tile with a clean, softly radiused silhouette and a narrow even transparent perimeter (roughly 10 percent each side), minimal dimension, and quiet blue glass surface shading. Inside it use just one bold, highly legible aqua-to-cyan continuous performance trace, flat for a short length, up to a clean peak, down into a valley, and then level again. The same mark should feel like a live data chart at a glance even at 16 pixels. Keep the signal balanced and large, minimum 60 percent of tile width, with solid strokes, deliberate geometry, rounded joins, and subdued edge light. Add at most a faint vertical tonal shift on the surface of the tile. Premium macOS utility icon, flat front view, crisp stylized rendered graphic, no mockup, no text, no letters, no numbers, no stock logos, no additional symbols, no shadows outside the tile. The area beyond the rounded tile must be genuinely transparent.
